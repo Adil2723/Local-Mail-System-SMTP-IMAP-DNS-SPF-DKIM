@@ -1,6 +1,5 @@
 # CN Mail — Architecture and Addressing Plan
 
-![CN Mail project branding](CN_Mail_Banner.svg)
 
 **CS3001 Computer Networks | Project 12 | Fall 2026**
 
