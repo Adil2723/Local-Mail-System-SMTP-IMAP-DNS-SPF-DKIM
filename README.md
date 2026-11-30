@@ -1,222 +1,123 @@
+# CN Mail — Local Mail System
 
-<div align="center">
+![CN Mail project branding](CN_Mail_Banner.svg)
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:49318C,50:7952B3,100:251447&height=210&section=header&text=CN%20MAIL&fontSize=68&fontColor=ffffff&fontAlignY=38&desc=Local%20Mail%20Communication%20System&descAlignY=59&descSize=18" width="100%"/>
+**CS3001 Computer Networks | Project 12 | Fall 2026**
 
-### Secure Email Communication Across Local Domains
+CN Mail is a Docker-based email system connecting `alpha.lab` and `beta.lab` through two Linux routers and three IPv4 subnets. It uses Postfix (SMTP), Dovecot (IMAP), BIND9 (DNS), SPF, DKIM and STARTTLS, with a Python Tkinter desktop GUI featuring purple light and dark themes and live SMTP transaction timings.
 
-<p>
-<img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white"/>
-<img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white"/>
-<img src="https://img.shields.io/badge/SMTP-7952B3?style=for-the-badge"/>
-<img src="https://img.shields.io/badge/IMAP-6A5ACD?style=for-the-badge"/>
-</p>
+![Network topology](captures/final-evidence/07_Network_Architecture/CN12_Final_Network_Topology.png)
 
-<p>
-<img src="https://img.shields.io/badge/SPF-Authentication-7057C8?style=flat-square"/>
-<img src="https://img.shields.io/badge/DKIM-Signatures-7057C8?style=flat-square"/>
-<img src="https://img.shields.io/badge/STARTTLS-Encryption-7057C8?style=flat-square"/>
-<img src="https://img.shields.io/badge/Status-Completed-success?style=flat-square"/>
-</p>
+## Setup and reproducibility
 
-</div>
-
----
-
-## 📬 Overview
-
-**CN Mail** is a Docker-based local email communication system that enables secure email exchange between two independent domains: `alpha.lab` and `beta.lab`.
-
-The system uses a multi-subnet network architecture with two Linux routers to facilitate communication between both domains through static routing.
-
-It integrates SMTP for email transmission, IMAP for email retrieval, DNS for domain resolution, SPF and DKIM for email authentication, and STARTTLS for encrypted communication.
-
-CN Mail also includes a Python-based desktop GUI with separate sender and receiver interfaces, featuring a custom purple-themed design with light and dark modes.
-
-## ✨ Features
-
-| Feature | Description |
-|---|---|
-| 📤 SMTP | Email transmission using Postfix |
-| 📥 IMAP | Email retrieval using Dovecot |
-| 🌐 DNS | A, MX and TXT record configuration |
-| 🛡️ SPF | Sender authentication and validation |
-| 🔏 DKIM | Digital signature generation and verification |
-| 🔒 STARTTLS | Encrypted email communication |
-| 🖧 Static Routing | Communication across multiple IPv4 subnets |
-| 📊 Wireshark | Network protocol analysis |
-| ⚡ Benchmarking | Network performance experiments |
-| 🖥️ Desktop GUI | Python-based sender and receiver interfaces |
-| 🎨 Themes | Custom purple light and dark modes |
-
-## 🏗️ Network Architecture
-
-<div align="center">
-
-<img src="captures/final-evidence/07_Network_Architecture/CN12_Final_Network_Topology.png" width="95%" alt="CN Mail Network Architecture"/>
-
-*CN Mail Network Topology*
-
-</div>
-
-### Network Configuration
-
-| Network | Subnet |
-|---|---|
-| Alpha LAN | `10.10.1.0/24` |
-| Core Network | `10.10.0.0/24` |
-| Beta LAN | `10.10.2.0/24` |
-
-## 🛠️ Technology Stack
-
-<div align="center">
-
-<img src="https://skillicons.dev/icons?i=python,linux,docker,bash&theme=dark" alt="Technology Stack"/>
-
-</div>
-
-| Technology | Purpose |
-|---|---|
-| Python & Tkinter | Desktop GUI |
-| Ubuntu Linux | Host environment |
-| Docker & Docker Compose | Containerized infrastructure |
-| Postfix | SMTP mail server |
-| Dovecot | IMAP mail server |
-| BIND9 | DNS services |
-| OpenDKIM | DKIM authentication |
-| Wireshark | Network traffic analysis |
-| Linux Traffic Control | Network emulation using Netem and TBF |
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Ubuntu Linux environment
-- Docker and Docker Compose
-- Python 3
-- Tkinter
-
-### 1. Start Docker
+Requirements: Ubuntu 24.04, Docker Engine with Compose v2, Python 3, Tkinter, and local lab credentials. Wireshark/TShark are useful for protocol analysis.
 
 ```bash
-sudo systemctl start docker
-```
-
-### 2. Start the Mail Infrastructure
-
-```bash
-./run-cn12.sh up -d --no-build
-```
-
-### 3. Verify Running Containers
-
-```bash
-./run-cn12.sh ps
-```
-
-> **Note:** A fresh installation requires building the Docker images and configuring private credentials, DKIM keys, and TLS certificates.
-
-## 🖥️ Desktop Application
-
-Install Tkinter if required:
-
-```bash
+git clone https://github.com/Adil2723/Local-Mail-System-SMTP-IMAP-DNS-SPF-DKIM.git
+cd Local-Mail-System-SMTP-IMAP-DNS-SPF-DKIM
 sudo apt install python3-tk
 ```
 
-Launch the sender and receiver interfaces in two separate terminals.
+On a fresh machine, first install Docker and its Compose plugin. The following image build order follows the repository Dockerfile dependencies; it has not been independently tested from a clean installation. Skip this step on the existing configured VM.
 
-**Sender — Zaid**
+```bash
+docker build -t cn12-nettools:local network
+docker build -t cn-mail-lab-tools:local .
+docker build -t cn-mail-lab-dns:local dns
+docker build -t cn-mail-lab-mail-alpha:local mail-alpha
+docker build -t cn-mail-lab-mail-alpha-dkim:local -f mail-alpha/Dockerfile.dkim mail-alpha
+docker build -t cn12-mail-alpha-imap:local -f mail-alpha/Dockerfile.imap mail-alpha
+docker build -t cn12-mail-beta:local beta
+docker build -t cn12-mail-beta-imap:local -f beta/Dockerfile.imap beta
+docker build -t cn12-mail-beta-spf:local -f beta/Dockerfile.spf beta
+docker build -t cn12-mail-beta-dkim:local -f beta/Dockerfile.dkim beta
+```
+
+Provision `mail-alpha/dovecot/users` and `beta/dovecot/users` locally with `zaid:<SHA512-CRYPT hash>` and `adil:<SHA512-CRYPT hash>` respectively. Use Dovecot's `doveadm pw -s SHA512-CRYPT` to generate new lab password hashes interactively. Provision `mail-alpha/dkim/keys/mail.private` using the original matching key from secure local storage, or generate a new RSA DKIM key (selector `mail`) and replace the corresponding public TXT key in `dns/db.lab` before rebuilding the DNS image. Set permissions so the configured OpenDKIM service can read the key; do not publish secrets. Alpha's startup script provisions its lab TLS identity and exports the public certificate to the client volume. See the [architecture](Architecture.md) and service configurations for details.
+
+On the configured VM, start the existing images:
+
+```bash
+sudo systemctl start docker
+./run-cn12.sh up -d --no-build
+./run-cn12.sh ps
+```
+
+Use the launcher, which combines all seven Compose configurations. Check local setup and startup logs before attempting a live demonstration.
+
+## Launch GUI
+
+Run in separate terminals from the repository root:
 
 ```bash
 python3 cn12_demo_gui.py sender
 ```
 
-**Receiver — Adil**
-
 ```bash
 python3 cn12_demo_gui.py receiver
 ```
 
-The desktop application provides:
+Send from `zaid@alpha.lab` to `adil@beta.lab`, inspect the SMTP popup, then log into the receiver using the local mailbox password and refresh its inbox. See [GUI instructions](GUI_README.md).
 
-- Email composition and transmission.
-- Inbox listing and message retrieval.
-- Message searching and reading.
-- SMTP protocol transcript inspection.
-- Email authentication details.
-- STARTTLS connection support.
-- Light and dark interface themes.
+## Verification
 
-## 📊 Testing & Performance
+```bash
+./run-cn12.sh exec -T client-alpha python3 - adil@beta.lab --starttls < smtp_client.py
+./run-cn12.sh exec -T client-alpha python3 - < beta/scripts/spf_fail_probe.py
+./phase5-dkim.sh verify
+```
 
-<div align="center">
+The negative SPF test should reject the unauthorized source. DKIM verifies signed content; a failed signature is detected, not necessarily rejected. Stop services after use with `./run-cn12.sh stop`.
 
-| Evaluation | Result |
-|:---:|:---:|
-| Functional Tests | **20/20 Passed** |
-| Wireshark Scenarios | **10/10 Completed** |
-| Performance Experiments | **15/15 Passed** |
-| Emails Delivered | **15,000/15,000** |
-| SPF Positive Pass Rate | **100%** |
-| DKIM Positive Pass Rate | **100%** |
-| SMTP Command Measurements | **360** |
-| STARTTLS Comparison Transactions | **60** |
+## Evaluation and evidence
 
-</div>
+| Evaluation | Recorded result |
+|---|---|
+| Functional tests | 20/20 passed |
+| Wireshark scenarios | 10 |
+| Workload runs | 15 (5 conditions × 3 runs) |
+| Workload messages | 15,000 delivered |
+| Positive SPF / DKIM | 100% / 100% |
+| SMTP stage measurements | 360 |
+| STARTTLS comparison transactions | 60 |
 
-### 🔍 Security Verification
+Conditions: baseline, 100 ms added RTT, 200 ms added RTT, 2% configured packet loss and 1 Mbps bandwidth. Delivery latency and throughput are estimates/observations from the saved workload evidence. TLS was verified for the client-to-Alpha SMTP hop; IMAP uses plaintext in the isolated lab.
 
-- Unauthorized SPF senders were successfully rejected.
-- Tampered DKIM signatures were successfully detected.
-- STARTTLS encryption was evaluated through comparison experiments.
-- SMTP and IMAP traffic were inspected using Wireshark.
+- [Architecture and addressing plan](Architecture.md)
+- [PCAPNG traces](captures/final-evidence/03_Wireshark/Packet_Traces/)
+- [Wireshark screenshots](captures/final-evidence/09_Screenshots_Review/)
+- [Functional tests](captures/final-evidence/02_Functional_Tests/)
+- [Performance results and scripts](captures/final-evidence/04_Performance_Experiments/)
+- [Statistics and graphs](captures/final-evidence/06_Statistical_Analysis/)
+- [AI-use disclosure](AI_Use_Disclosure.md)
 
-> **Note:** Delivery latency measurements are estimates. CN Mail is designed for an isolated educational environment and is not intended for production email deployment.
+## Repeat an experiment
 
-## 📂 Project Evidence
+On a configured lab with no other mail workload, confirm both mail queues are empty and both routers have no active netem/TBF impairment. The original runner has prior-run guards and assumes the original `captures/04_performance_tests` layout. For an independent baseline run, use the saved engine directly from the repository root:
 
-Explore the available testing results, packet captures, statistical analysis, and application screenshots.
+```bash
+SCRIPTS=captures/final-evidence/04_Performance_Experiments/Benchmark_Scripts
+OUT="$PWD/captures/reproduction/$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$OUT"
+# Find the smtp-source executable inside the Alpha server.
+./run-cn12.sh exec -T mail-alpha sh -c 'command -v smtp-source || find /usr/lib/postfix /usr/sbin -name smtp-source -type f 2>/dev/null'
+# Set SOURCE to the executable path printed above.
+read -r -p 'smtp-source path: ' SOURCE
+python3 "$SCRIPTS/benchmark_engine.py" "$OUT" "$SOURCE" Baseline-Reproduction Baseline 0
+```
 
-<details>
-<summary><b>🧪 Functional Testing & Protocol Analysis</b></summary>
+For repeated trials, use a separate output directory and label for each run. Apply the router-link conditions documented in [Architecture.md](Architecture.md) and [the original runner](captures/final-evidence/04_Performance_Experiments/Benchmark_Scripts/run-performance.sh), record ping and qdisc state, run the engine with the matching condition and added RTT argument, then remove only the impairment added for that trial. Do not run concurrent workloads or overwrite original evidence. The supplementary measurement scripts are in [Additional Measurements](captures/final-evidence/05_Additional_Measurements/). These reproduction instructions are derived from the saved scripts, not a newly executed experiment.
 
-- [Functional Tests](captures/final-evidence/02_Functional_Tests/)
-- [Wireshark Captures](captures/final-evidence/03_Wireshark/)
+## Submission documents
 
-</details>
+- [Original project proposal](project12_proposal.pdf)
+- [Technical report (five pages)](Technical_Report.pdf)
+- [Supporting evidence and annotated screenshots](Supporting_Evidence.pdf)
+- [Architecture and addressing plan](Architecture.md)
+- [AI-use disclosure](AI_Use_Disclosure.md)
 
-<details>
-<summary><b>📈 Performance & Statistical Analysis</b></summary>
+## Team
 
-- [Performance Experiments](captures/final-evidence/04_Performance_Experiments/)
-- [Additional Measurements](captures/final-evidence/05_Additional_Measurements/)
-- [Statistics and Graphs](captures/final-evidence/06_Statistical_Analysis/)
+Zaid Faraz and Muhammad Adil Saeed — FAST NUCES.
 
-</details>
-
-<details>
-<summary><b>🖼️ Architecture & Application Screenshots</b></summary>
-
-- [Network Architecture](captures/final-evidence/07_Network_Architecture/)
-- [Final Product Verification](captures/final-evidence/08_Final_Product_Verification/)
-- [Screenshots](captures/final-evidence/09_Screenshots_Review/)
-
-</details>
-
-## 🔐 Security
-
-Private passwords, password hashes, and cryptographic private keys are excluded from the repository.
-
-CN Mail is designed for local network experimentation and demonstration rather than public email hosting.
-
----
-
-<div align="center">
-
-### CN Mail
-**Local. Secure. Connected.**
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:251447,50:7952B3,100:49318C&height=110&section=footer" width="100%"/>
-
-</div>
+Educational proof of concept, not a production email system. Keep credentials, private keys and unreviewed evidence out of the public repository.
